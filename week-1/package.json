@@ -1,0 +1,24 @@
+{
+  "name": "ld-gen-ai-week-1",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "test:live": "node test/live.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.9.0",
+    "@langchain/core": "^1.5.4",
+    "@langchain/google": "^0.2.20",
+    "@langchain/tavily": "^1.2.2",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "langchain": "^1.6.11",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,7 @@
+node_modules/
+.npm-cache/
+.playwright-mcp/
+.env
+.env.*
+!.env.example
+week-1/test/reports/
