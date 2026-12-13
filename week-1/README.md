@@ -14,6 +14,8 @@ Copy-Item .env.example .env
 
 Fill in `GEMINI_API_KEY` and `TAVILY_API_KEY` in `.env`. Set `GEMINI_MODEL` to a Gemini model that your project can use for text generation and function calling. The example selects Gemini 3.1 Flash-Lite. Tavily is needed for career research and external shopping comparisons. The server listens on `127.0.0.1` and uses port 3000 unless `PORT` is set.
 
+To use OpenRouter, set `AI_PROVIDER=openrouter`, `OPENROUTER_API_KEY`, and optionally `OPENROUTER_MODEL` (defaults to `openrouter/free`). A fixed model should support text and function calling. In OpenRouter mode, the support endpoint uses the OpenRouter chat client. Set `AI_PROVIDER=gemini` to demonstrate the native Gemini SDK for Assignment 01.
+
 ```powershell
 npm start
 ```
@@ -41,6 +43,8 @@ Invoke-RestMethod http://127.0.0.1:3000/helpdesk/chat -Method Post -ContentType 
 ```powershell
 npm test
 npm run test:live
+# Five requests per endpoint
+npm run test:live -- sample
 # To rerun one endpoint
 npm run test:live -- /shopping/chat
 ```
@@ -49,4 +53,4 @@ npm run test:live -- /shopping/chat
 
 `npm run test:live` sends the synthetic requests in [test/cases.js](test/cases.js) through Express and the real providers. It prints status checks and actual tool executions, and writes one local HTML report per route under `test/reports/`. Each report includes the inputs, HTTP status, and response. Review the responses for factual grounding and compare agent logs with the expected tool choice. Scores are illustrative feedback, and the amount of evidence available for market claims depends on the search results.
 
-All seven local tests passed, and a direct Tavily search succeeded. Live Gemini evaluation and response screenshots are pending. The Gemini project used for verification returned HTTP 403 because the free tier was unavailable for that project.
+All seven local tests passed, and a direct Tavily search succeeded. Direct Gemini generation returned HTTP 403 because the free tier was unavailable for that project. OpenRouter provides an alternate runtime for checking the endpoint behaviour.

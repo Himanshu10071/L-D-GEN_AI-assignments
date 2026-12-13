@@ -1,0 +1,28 @@
+{
+  "name": "ld-gen-ai-week-3",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node ./node_modules/vite/bin/vite.js",
+    "build": "node ./node_modules/vite/bin/vite.js build",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@langchain/core": "^1.5.4",
+    "@langchain/google": "^0.2.20",
+    "@langchain/openai": "^1.8.8",
+    "@vitejs/plugin-react": "^6.3.1",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mongodb-memory-server-core": "^12.0.0",
+    "mongoose": "^8.24.13",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.2",
+    "zod": "^4.6.7"
+  }
+}

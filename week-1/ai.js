@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { ChatGoogle } from "@langchain/google/node";
+import { ChatOpenAI } from "@langchain/openai";
 import { TavilySearch } from "@langchain/tavily";
 import { createAgent } from "langchain";
 import { z } from "zod";
@@ -34,15 +35,27 @@ export function citeSearchResults(answer, urls) {
     : `${grounded}\n\nRetrieved sources\n${[...urls].slice(0, 5).join("\n")}`;
 }
 
-export function createAi({ GEMINI_API_KEY: apiKey, GEMINI_MODEL: model, TAVILY_API_KEY: tavilyApiKey }) {
-  const native = apiKey && model && new GoogleGenAI({ apiKey, httpOptions: { timeout: 30_000 } });
-  const chat = apiKey && model && new ChatGoogle({
+export function createAi({
+  GEMINI_API_KEY: apiKey, GEMINI_MODEL: model, TAVILY_API_KEY: tavilyApiKey,
+  AI_PROVIDER = "gemini", OPENROUTER_API_KEY, OPENROUTER_MODEL = "openrouter/free",
+}) {
+  if (!["gemini", "openrouter"].includes(AI_PROVIDER)) throw new Error("Unknown AI_PROVIDER.");
+  const useOpenRouter = AI_PROVIDER === "openrouter";
+  const native = !useOpenRouter && apiKey && model && new GoogleGenAI({ apiKey, httpOptions: { timeout: 30_000 } });
+  const gemini = !useOpenRouter && apiKey && model && new ChatGoogle({
     apiKey,
     model,
     platformType: "gai",
     temperature: 0.2,
     maxRetries: 1,
   });
+  const chat = useOpenRouter
+    ? OPENROUTER_API_KEY && new ChatOpenAI({
+      apiKey: OPENROUTER_API_KEY, model: OPENROUTER_MODEL, temperature: 0.2,
+      configuration: { baseURL: "https://openrouter.ai/api/v1" },
+      maxTokens: 4000, maxRetries: 1,
+    })
+    : gemini;
   const tavily = tavilyApiKey && new TavilySearch({ tavilyApiKey, maxResults: 5, searchDepth: "basic" });
   const search = loggedTool(async ({ query }) => {
     if (!tavily) return { error: searchFailure };
@@ -59,14 +72,24 @@ export function createAi({ GEMINI_API_KEY: apiKey, GEMINI_MODEL: model, TAVILY_A
     schema: z.object({ query: nonblank }),
   });
 
-  function requireGemini() {
-    if (!chat) throw new UpstreamError("Gemini is unavailable. Configure GEMINI_API_KEY and GEMINI_MODEL.");
+  function requireModel() {
+    if (!chat) throw new UpstreamError("The configured AI provider is unavailable. Check its API key and model.");
+  }
+
+  async function invoke(system, payload) {
+    requireModel();
+    const result = await chat.invoke([
+      { role: "system", content: system },
+      { role: "user", content: JSON.stringify(payload) },
+    ], { signal: AbortSignal.timeout(45_000) });
+    return finalText(result.text);
   }
 
   return {
     search,
     async generate(systemInstruction, payload) {
-      requireGemini();
+      requireModel();
+      if (useOpenRouter) return invoke(systemInstruction, payload);
       const result = await native.models.generateContent({
         model,
         contents: JSON.stringify(payload),
@@ -74,18 +97,11 @@ export function createAi({ GEMINI_API_KEY: apiKey, GEMINI_MODEL: model, TAVILY_A
       });
       return finalText(result.text);
     },
-    async invoke(system, payload) {
-      requireGemini();
-      const result = await chat.invoke([
-        { role: "system", content: system },
-        { role: "user", content: JSON.stringify(payload) },
-      ], { signal: AbortSignal.timeout(30_000) });
-      return finalText(result.text);
-    },
+    invoke,
     buildAgent({ tools, systemPrompt, requireSearch = false, requireTool = false }) {
       const agent = chat ? createAgent({ model: chat, tools, systemPrompt }) : null;
       return async (payload) => {
-        requireGemini();
+        requireModel();
         if (requireSearch && !tavily) throw new UpstreamError(searchFailure);
         const { messages } = await agent.invoke(
           { messages: [{ role: "user", content: payload.prompt ?? JSON.stringify(payload) }] },

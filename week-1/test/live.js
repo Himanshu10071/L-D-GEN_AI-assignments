@@ -6,7 +6,9 @@ import { createAi } from "../ai.js";
 import { createApp } from "../app.js";
 import { scenarios } from "./cases.js";
 
-const selected = process.argv.slice(2);
+const args = process.argv.slice(2);
+const sample = args.includes("sample");
+const selected = args.filter((argument) => argument !== "sample");
 const assignments = scenarios.filter(([path]) => !selected.length || selected.includes(path));
 if (!assignments.length) throw new Error("Supply one of the documented endpoint paths.");
 
@@ -34,7 +36,10 @@ console.info = (message, ...args) => {
 };
 
 try {
-  for (const [path, cases] of assignments) {
+  for (const [path, allCases] of assignments) {
+    const cases = sample
+      ? [...allCases.slice(0, 3), allCases[path === "/shopping/chat" ? 4 : 3], allCases.at(-1)]
+      : allCases;
     const cards = [];
     for (const [name, body, expected] of cases) {
       trace = [];
@@ -55,7 +60,7 @@ try {
 <h3>Request</h3><pre>${json(body)}</pre>
 <h3>Response</h3><pre>${json(payload)}</pre>
 ${trace.length ? `<h3>Tool execution log</h3><pre>${escapeHtml(trace.join("\n"))}</pre>` : ""}</section>`);
-      if (response.status !== 400) await delay(1500);
+      if (response.status !== 400) await delay(process.env.AI_PROVIDER === "openrouter" ? 3500 : 1500);
     }
     const [, assignment] = path.split("/");
     await writeFile(new URL(`${assignment}.html`, output), `<!doctype html>
@@ -66,7 +71,7 @@ section { background: #fff; border: 1px solid #c9d0da; border-radius: 8px; paddi
 h2 { margin-top: 0; } h3 { font-size: 1rem; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f3f5f8; padding: 12px; font-size: 15px; }
 </style>
-<h1>POST ${escapeHtml(path)}</h1><p>Week 1 live requests</p>${cards.join("\n")}</html>`);
+<h1>POST ${escapeHtml(path)}</h1><p>Week 1 live requests · ${escapeHtml(process.env.AI_PROVIDER || "gemini")}</p>${cards.join("\n")}</html>`);
   }
 } finally {
   console.info = originalLog;

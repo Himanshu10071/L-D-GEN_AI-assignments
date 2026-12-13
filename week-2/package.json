@@ -1,0 +1,29 @@
+{
+  "name": "ld-gen-ai-week-2",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "studypilot/client"
+  ],
+  "scripts": {
+    "start": "node studypilot/server/index.js",
+    "dev": "node studypilot/client/vite-cli.js",
+    "build": "node studypilot/client/vite-cli.js build",
+    "seed": "node studypilot/server/seed.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@langchain/core": "^1.5.4",
+    "@langchain/google": "^0.2.20",
+    "@langchain/openai": "^1.8.8",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mongodb-memory-server-core": "^12.0.0",
+    "mongoose": "^8.24.13",
+    "zod": "^4.6.7"
+  }
+}
