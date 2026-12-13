@@ -32,4 +32,6 @@ IDs must contain 1–100 letters, digits, hyphens, or underscores. Invalid input
 
 Run `npm test` and `npm run build`. Tests compare sanitized model inputs across memory stages, exercise per-chat ordering and clear operations, and verify persistence across API and MongoDB connection restarts. The first run can download a MongoDB binary to the ignored repository cache.
 
+The [live browser screenshot](evidence/saved-conversations.png) shows two distinct chats created through OpenRouter. A follow-up in the first chat recalled JavaScript, and its transcript reopened after refreshing the page.
+
 Use synthetic data in this local, single-user exercise. Conversation IDs partition history and provide no authentication. A per-ID queue orders turns within one server process. MongoDB inserts message pairs and upserts metadata through separate operations, with best-effort cleanup on write failure. A crash or database outage can prevent cleanup. Map history disappears on restart, and the stored context grows with each successful turn.

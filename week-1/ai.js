@@ -2,7 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { ChatGoogle } from "@langchain/google/node";
 import { ChatOpenAI } from "@langchain/openai";
 import { TavilySearch } from "@langchain/tavily";
-import { createAgent } from "langchain";
+import { createAgent, createMiddleware } from "langchain";
 import { z } from "zod";
 import { finalText, nonblank, UpstreamError } from "./http.js";
 import { loggedTool } from "./tools.js";
@@ -13,7 +13,7 @@ const searchFailure = "Current external information could not be verified throug
 function retrievedSources(messages) {
   const urls = new Set();
   for (const message of messages) {
-    if (message.type !== "tool" || message.name !== searchName) continue;
+    if (message.type !== "tool" || message.name !== searchName || message.status === "error") continue;
     const result = JSON.parse(message.text);
     for (const item of result.results ?? []) {
       if (typeof item.url === "string" && /^https?:\/\//i.test(item.url)) urls.add(item.url);
@@ -99,7 +99,18 @@ export function createAi({
     },
     invoke,
     buildAgent({ tools, systemPrompt, requireSearch = false, requireTool = false }) {
-      const agent = chat ? createAgent({ model: chat, tools, systemPrompt }) : null;
+      const middleware = requireSearch || requireTool ? [createMiddleware({
+        name: "requireEvidence",
+        wrapModelCall(request, next) {
+          const priorTools = request.messages.filter((message) => message.type === "tool");
+          if (!priorTools.length) return next({ ...request, toolChoice: "required" });
+          if (requireSearch && (retrievedSources(priorTools).size || priorTools.length >= 2)) {
+            return next({ ...request, toolChoice: "none" });
+          }
+          return next(request);
+        },
+      })] : [];
+      const agent = chat ? createAgent({ model: chat, tools, systemPrompt, middleware }) : null;
       return async (payload) => {
         requireModel();
         if (requireSearch && !tavily) throw new UpstreamError(searchFailure);

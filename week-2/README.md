@@ -54,3 +54,7 @@ Invalid input returns 400, missing records return 404, stale previews and repeat
 ## Verification
 
 Run `npm test` and `npm run build`. The API tests use a real isolated MongoDB instance and inject model responses. They cover date boundaries, stale previews, persistence, provider failures, and approval. The first test can download a MongoDB binary to the ignored `.mongo-cache` folder at the repository root.
+
+The [study plan preview](evidence/study-plan-preview.png) was generated through OpenRouter. The browser check confirmed a five-day, 7.5-hour preview made no write before approval. Confirmation returned HTTP 201.
+
+The OpenRouter browser checks also generated a question set and saved [interview feedback](evidence/interview-feedback.png). The project workspace saved a model draft and reopened the [instructor-approved review](evidence/approved-project-review.png) after reload.

@@ -23,6 +23,7 @@ test("agents execute tool calls and return only the final message over HTTP", as
     const userPrompt = body.contents[0].parts[0].text;
     const toolOutput = body.contents.flatMap(({ parts }) => parts)
       .map((part) => part.functionResponse).filter(Boolean);
+    if (!toolOutput.length) assert.equal(body.toolConfig.functionCallingConfig.mode, "ANY");
 
     let parts;
     if (toolOutput.length) {
